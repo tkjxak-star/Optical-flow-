@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0d10">
+<title>Interpolator FPS</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+  <!-- VIEWER -->
+  <section class="stage" id="stage">
+    <canvas id="view"></canvas>
+    <div class="empty" id="empty">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="10" width="36" height="28" rx="3"/><path d="M20 18l10 6-10 6z"/></svg>
+      <p>Ketuk <b>+</b> untuk menambah video</p>
+    </div>
+    <span class="badge" id="badge" hidden></span>
+    <span class="badge right" id="badge2" hidden></span>
+    <div class="busy" id="busy" hidden><i></i><span id="busyText">Memproses…</span></div>
+  </section>
+
+  <!-- TOOLBAR -->
+  <div class="toolbar">
+    <button class="tb" id="tbRoot" type="button" aria-label="Pilih Root (pengaturan proyek)">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="19" r="2.2"/><circle cx="12" cy="19" r="2.2"/><circle cx="19" cy="19" r="2.2"/><path d="M12 7v10M12 12H5v5M12 12h7v5" fill="none" stroke-width="1.6"/></svg>
+    </button>
+    <button class="tb" id="tbEye" type="button" aria-label="Bandingkan dengan video asli" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="none" stroke-width="1.8"/><circle cx="12" cy="12" r="3"/></svg>
+    </button>
+    <button class="tb" id="tbMenu" type="button" aria-label="Menu layer" aria-haspopup="menu">
+      <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke-width="2"/></svg>
+    </button>
+    <span class="tb-label" id="tbLabel">
+      <svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z" fill="none" stroke-width="1.7"/></svg>
+      <span id="tbName">Root</span>
+    </span>
+    <span class="spacer"></span>
+    <span class="tb-fps" id="tbFps">60 fps</span>
+  </div>
+
+  <!-- NODE STRIP -->
+  <div class="nodes" role="tablist" aria-label="Node">
+    <button class="node" id="nodeRoot" role="tab" aria-selected="true" type="button">Root</button>
+    <button class="node video" id="nodeVideo" role="tab" aria-selected="false" type="button" hidden>
+      <canvas id="thumb" width="96" height="64"></canvas><span>Video</span>
+    </button>
+    <label class="add" aria-label="Tambah video">
+      <input type="file" id="fileIn" accept="video/*">
+      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke-width="2.4"/></svg>
+    </label>
+  </div>
+
+  <!-- PANEL -->
+  <section class="panel" id="panel">
+    <!-- Root: Project Settings -->
+    <div class="card" id="pRoot">
+      <div class="card-h"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" fill="none" stroke-width="1.8"/></svg>Project Settings</div>
+      <label class="row"><span>Ratio</span>
+        <select id="ratio">
+          <option value="src">Sumber</option><option value="9:16">9:16</option><option value="16:9">16:9</option>
+          <option value="1:1">1:1</option><option value="4:5">4:5</option><option value="3:4">3:4</option><option value="4:3">4:3</option>
+        </select></label>
+      <label class="row"><span>Resolution</span>
+        <select id="resShort">
+          <option value="480">480p</option><option value="720">720p</option><option value="1080">1080p</option>
+          <option value="1440">1440p</option><option value="2160">2160p</option>
+        </select></label>
+      <div class="row sub"><span></span><b class="val" id="resOut">1080 × 1920</b></div>
+      <label class="row"><span>FPS</span>
+        <select id="fps">
+          <option>24</option><option>25</option><option>30</option><option>48</option><option>50</option>
+          <option selected>60</option><option>90</option><option>120</option><option>240</option>
+        </select></label>
+      <div class="row warn" id="fpsWarn" hidden><span>⚠ FPS tinggi memperlambat pratinjau dan ekspor</span></div>
+      <label class="row"><span>Preview Resolution</span>
+        <select id="pvRes"><option value="0.1">10%</option><option value="0.25" selected>25%</option><option value="0.5">50%</option></select></label>
+      <label class="row"><span>Isi bingkai</span>
+        <select id="fitMode"><option value="contain">Pas (garis hitam)</option><option value="cover">Penuhi (potong)</option></select></label>
+      <button class="wide" id="openExport" type="button"><svg viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 14v5h14v-5" fill="none" stroke-width="1.9"/></svg>Export</button>
+    </div>
+
+    <!-- Video layer -->
+    <div class="card" id="pVideo" hidden>
+      <div class="card-h"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" fill="none" stroke-width="1.8"/><path d="M12 9v4l3 2M9 2h6" fill="none" stroke-width="1.8"/></svg>Waktu &amp; Gerak</div>
+      <button class="row btnrow" id="rowInterp" type="button"><span>Time Interpolation</span><b class="val" id="interpVal">Off</b></button>
+      <label class="row"><span>Kecepatan</span>
+        <select id="speed">
+          <option value="1" selected>1× (normal)</option><option value="0.75">0,75×</option><option value="0.5">0,5× slow-mo</option>
+          <option value="0.25">0,25× slow-mo</option><option value="0.125">0,125× slow-mo</option>
+        </select></label>
+      <label class="row"><span>FPS sumber</span><input class="num" id="srcFps" type="number" min="1" max="240" step="0.001" inputmode="decimal"></label>
+      <div class="row"><span>Resolusi sumber</span><b class="val" id="srcRes">–</b></div>
+      <div class="row"><span>Durasi</span><b class="val" id="srcDur">–</b></div>
+      <div class="row"><span>Hasil</span><b class="val" id="outInfo">–</b></div>
+      <button class="wide accent" id="smoothPreview" type="button"><svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>Pratinjau halus (2 detik)</button>
+    </div>
+  </section>
+
+  <!-- TIMELINE + TRANSPORT -->
+  <div class="timeline">
+    <div class="times"><span id="tStart">00:00:00</span><span id="tCur">00:00:00</span><span id="tEnd">00:00:00</span></div>
+    <input type="range" id="scrub" min="0" max="1" step="0.001" value="0" aria-label="Posisi waktu">
+  </div>
+  <nav class="transport">
+    <button class="tr" id="trExport" type="button" aria-label="Export"><svg viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 14v5h14v-5" fill="none" stroke-width="1.9"/></svg></button>
+    <button class="tr" id="trPrev" type="button" aria-label="Frame sebelumnya"><svg viewBox="0 0 24 24"><path d="M6 5v14M18 5L8 12l10 7z"/></svg></button>
+    <button class="tr play" id="trPlay" type="button" aria-label="Putar"><svg viewBox="0 0 24 24" id="playIcon"><path d="M7 5l12 7-12 7z"/></svg></button>
+    <button class="tr" id="trNext" type="button" aria-label="Frame berikutnya"><svg viewBox="0 0 24 24"><path d="M18 5v14M6 5l10 7-10 7z"/></svg></button>
+    <button class="tr" id="trHelp" type="button" aria-label="Bantuan"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke-width="1.8"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6" fill="none" stroke-width="1.8"/><circle cx="12" cy="17.3" r="1.1"/></svg></button>
+  </nav>
+</div>
+
+<!-- LAYER MENU -->
+<div class="scrim" id="menuScrim" hidden></div>
+<div class="menu" id="layerMenu" role="menu" hidden>
+  <button role="menuitem" type="button" id="miInterp"><svg viewBox="0 0 24 24"><path d="M3 7h6l6 10h6M3 17h6l2-3.3M15 7h6" fill="none" stroke-width="1.8"/></svg><span id="miInterpText">Time Interpolation (Off)</span></button>
+  <button role="menuitem" type="button" id="miReplace"><svg viewBox="0 0 24 24"><path d="M4 8h12l-3-3M20 16H8l3 3" fill="none" stroke-width="1.8"/></svg>Ganti video</button>
+  <button role="menuitem" type="button" id="miDelete"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" fill="none" stroke-width="1.8"/></svg>Hapus</button>
+</div>
+
+<!-- OPTICAL FLOW X DIALOG -->
+<div class="scrim" id="dlgScrim" hidden></div>
+<div class="dialog" id="ofx" role="dialog" aria-modal="true" aria-labelledby="ofxTitle" hidden>
+  <div class="dlg-h"><svg viewBox="0 0 24 24"><path d="M4 6h13l3 3H7zM4 11h13l3 3H7zM4 16h13l3 3H7z"/></svg><div><b id="ofxTitle">Optical Flow X</b><small>Root/Video</small></div></div>
+  <div class="dlg-b">
+    <div class="opt"><span>Usage</span>
+      <label><input type="radio" name="usage" value="mix" checked><i></i>Frame Mix</label>
+      <label><input type="radio" name="usage" value="blur"><i></i>Motion Blur</label></div>
+    <div class="opt"><span>Frame Blending</span>
+      <label><input type="radio" name="blending" value="blend" checked><i></i>Blending</label>
+      <label><input type="radio" name="blending" value="nearest"><i></i>Nearest</label></div>
+    <hr>
+    <div class="opt"><span>HD (slow)</span>
+      <label><input type="radio" name="hd" value="0" checked><i></i>Off</label>
+      <label><input type="radio" name="hd" value="1"><i></i>On</label></div>
+    <div class="opt"><span>Remove Duplicate</span>
+      <label><input type="radio" name="dedupe" value="0" checked><i></i>Off</label>
+      <label><input type="radio" name="dedupe" value="1"><i></i>On</label></div>
+    <div class="opt slider"><span>Motion Sensitivity</span>
+      <div class="sl"><input type="range" id="sens" min="0" max="1" step="0.05" value="0.7"><div class="ends"><small>Ghost</small><small>Noisy</small></div></div>
+      <output id="sensOut">0,7</output></div>
+  </div>
+  <div class="dlg-f">
+    <button type="button" id="ofxDisable"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke-width="2"/></svg>Disable</button>
+    <button type="button" class="ok" id="ofxEnable"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke-width="2.2"/></svg>Enable</button>
+  </div>
+</div>
+
+<!-- EXPORT SHEET -->
+<div class="sheet" id="exportSheet" role="dialog" aria-modal="true" aria-labelledby="exTitle" hidden>
+  <div class="sheet-h"><button type="button" id="exBack" aria-label="Kembali"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7M8 12h12" fill="none" stroke-width="2"/></svg></button><b id="exTitle">Export</b></div>
+  <div class="sheet-b">
+    <div class="row"><span>Resolution</span><b class="val" id="exRes">–</b></div>
+    <div class="row"><span>FPS</span><b class="val" id="exFps">–</b></div>
+    <label class="row"><span>Quality</span>
+      <select id="quality"><option value="0.05">Low</option><option value="0.09">Medium</option><option value="0.15" selected>High</option></select></label>
+    <div class="sep"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/></svg>Audio</div>
+    <label class="row"><span>Sertakan audio</span><select id="audioOn"><option value="1">Ya</option><option value="0">Tidak</option></select></label>
+    <label class="row"><span>Bit Rate</span>
+      <select id="abr"><option value="128000">128 kbps</option><option value="192000">192 kbps</option><option value="256000">256 kbps</option><option value="320000" selected>320 kbps</option></select></label>
+    <p class="note" id="exNote"></p>
+    <div class="prog" id="exProg" hidden>
+      <div class="bar"><i id="exBar"></i></div>
+      <div class="stats"><span>Frame <b id="exFrame">0/0</b></span><span>Kecepatan <b id="exSpeed">–</b></span><span>Sisa <b id="exEta">–</b></span></div>
+    </div>
+    <p class="msg" id="exMsg" hidden></p>
+    <div class="done" id="exDone" hidden>
+      <button class="wide accent" type="button" id="exSave">Simpan ke perangkat</button>
+      <button class="wide" type="button" id="exShare">Bagikan…</button>
+    </div>
+  </div>
+  <div class="sheet-f">
+    <button class="tr stop" id="exStop" type="button" aria-label="Hentikan" disabled><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button>
+    <button class="tr go" id="exStart" type="button" aria-label="Mulai export"><svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg></button>
+  </div>
+</div>
+
+<!-- HELP -->
+<div class="sheet" id="helpSheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
+  <div class="sheet-h"><button type="button" id="helpBack" aria-label="Kembali"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7M8 12h12" fill="none" stroke-width="2"/></svg></button><b id="helpTitle">Cara pakai</b></div>
+  <div class="sheet-b help">
+    <ol>
+      <li>Ketuk <b>+</b> lalu pilih video.</li>
+      <li>Pilih node <b>Video</b>, ketuk <b>☰ → Time Interpolation</b>, atur <b>Optical Flow X</b>, lalu <b>Enable</b>.</li>
+      <li>Pilih node <b>Root</b>, atur <b>FPS</b> proyek (misalnya 60 atau 120) dan resolusi.</li>
+      <li>Ketuk <b>Pratinjau halus</b> atau ▶ untuk melihat hasilnya, lalu <b>Export</b>.</li>
+    </ol>
+    <h4>Optical Flow X</h4>
+    <dl>
+      <dt>Frame Mix</dt><dd>Membuat frame baru di antara frame asli sehingga gerakan halus.</dd>
+      <dt>Motion Blur</dt><dd>Menambahkan blur gerak alami dari beberapa frame sisipan.</dd>
+      <dt>Blending / Nearest</dt><dd>Cara menggabungkan area yang tertutup: dicampur lembut, atau diambil dari frame terdekat (lebih tajam, kadang patah).</dd>
+      <dt>HD (slow)</dt><dd>Estimasi gerak di resolusi lebih tinggi. Lebih akurat untuk detail kecil, tetapi lebih lambat.</dd>
+      <dt>Remove Duplicate</dt><dd>Melewati frame kembar (misalnya rekaman layar yang lag) supaya celahnya diisi interpolasi.</dd>
+      <dt>Motion Sensitivity</dt><dd>Rendah: gerak lebih rata tapi bisa berbayang (ghost). Tinggi: lebih detail tapi bisa berbintik (noisy).</dd>
+    </dl>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

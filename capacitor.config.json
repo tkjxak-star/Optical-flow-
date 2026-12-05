@@ -1,0 +1,9 @@
+{
+  "appId": "com.tkjxak.interpolatorfps",
+  "appName": "Interpolator FPS",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": true
+  }
+}
