@@ -3,3 +3,4 @@ android/
 ios/
 *.apk
 .DS_Store
+www/vendor/

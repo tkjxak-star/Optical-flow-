@@ -30,11 +30,13 @@ jobs:
       - name: Create Android project
         run: npx cap add android
 
-      - name: Storage permissions (save to Documents on older Android)
+      - name: Bundle Capacitor runtime for the web layer
         run: |
-          M=android/app/src/main/AndroidManifest.xml
-          sed -i 's#<application#<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />\n\n    <application android:requestLegacyExternalStorage="true"#' "$M"
-          cat "$M"
+          mkdir -p www/vendor
+          cp node_modules/@capacitor/core/dist/capacitor.js www/vendor/capacitor.js
+
+      - name: Native code (foreground service, notification, manifest)
+        run: python3 native/android/patch.py
 
       - name: Sync web code
         run: npx cap sync android

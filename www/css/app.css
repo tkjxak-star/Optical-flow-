@@ -176,3 +176,72 @@ select:focus-visible, button:focus-visible, input:focus-visible { outline: 2px s
 
 @media (min-height: 860px) { .stage { height: 46vh; } }
 @media (prefers-reduced-motion: reduce) { .busy i { animation: none; } .bar i { transition: none; } }
+
+/* ---------- Home (project list) ---------- */
+.home { height: 100%; max-width: 560px; margin: 0 auto; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding-top: var(--safe-t); padding-bottom: calc(16px + var(--safe-b));
+  padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); background: #141619; }
+.home-h { display: flex; align-items: center; gap: 8px; padding: 18px 16px 8px; }
+.home-h h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+.home-h h1 span { color: #5aa6ff; }
+.ic { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; color: #fff; border-radius: 8px; }
+.ic svg { width: 24px; height: 24px; stroke: currentColor; fill: none; }
+.ic svg circle[r="1.1"] { fill: currentColor; stroke: none; }
+.home-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 18px 16px 22px; }
+.big { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 64px; border: 0; border-radius: 6px; font-size: 18px; font-weight: 500; color: #fff; cursor: pointer; position: relative; }
+.big.new { background: linear-gradient(#45a3f5, #1d6fd1); box-shadow: 0 2px 0 #134c94; }
+.big.imp { background: linear-gradient(#77797d, #5b5d61); box-shadow: 0 2px 0 #3c3e41; }
+.big input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.big:focus-within, .big:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.big svg { width: 26px; height: 26px; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; }
+.tabs button { border: 0; background: transparent; color: #9aa1ab; font-size: 17px; padding: 12px 0 10px; border-bottom: 3px solid transparent; }
+.tabs button[aria-selected="true"] { color: #fff; font-weight: 600; border-bottom-color: #fff; }
+.sortbar { display: flex; align-items: center; justify-content: space-between; background: var(--blue); height: 46px; padding: 0 8px; }
+.sortbar button { border: 0; background: transparent; color: #fff; font-size: 16px; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 8px; }
+.sortbar button svg circle { fill: #fff; }
+.sortbar #sortIcon { width: 18px; height: 18px; transition: transform .15s; }
+.sortbar.asc #sortIcon { transform: rotate(180deg); }
+.managebar { display: flex; align-items: center; gap: 6px; background: #1f2a38; padding: 6px 10px; position: sticky; top: 0; z-index: 2; }
+.managebar button { border: 1px solid var(--line); background: var(--row); border-radius: 6px; padding: 7px 10px; font-size: 13px; }
+.managebar .danger { border-color: var(--danger); color: var(--danger); }
+.plist { list-style: none; margin: 0; padding: 0; }
+.plist li { display: flex; align-items: stretch; background: #24282d; border-bottom: 4px solid #141619; min-height: 96px; }
+.plist .main { flex: 1; display: flex; gap: 12px; align-items: stretch; border: 0; background: transparent; text-align: left; padding: 0; min-width: 0; }
+.plist .th { width: 96px; flex: none; background: #000 center / cover no-repeat; position: relative; }
+.plist .th .chk { position: absolute; left: 6px; top: 6px; width: 22px; height: 22px; border-radius: 4px; border: 2px solid #fff; background: rgba(0,0,0,.5); display: none; }
+.plist.managing .th .chk { display: block; }
+.plist li.sel .th .chk { background: var(--blue); border-color: var(--blue); }
+.plist li.sel .th .chk::after { content: ""; position: absolute; left: 5px; top: 1px; width: 6px; height: 11px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.plist .tx { display: grid; align-content: center; gap: 3px; padding: 8px 0; min-width: 0; }
+.plist .nm { color: #4aa0ff; font-size: 17px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plist .mt { color: #e3e6ea; font-size: 14px; font-variant-numeric: tabular-nums; }
+.plist .more { width: 56px; flex: none; border: 0; background: transparent; color: #fff; font-size: 22px; letter-spacing: 2px; }
+.plist.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 6px; }
+.plist.grid li { flex-direction: column; border: 0; min-height: 0; position: relative; }
+.plist.grid .main { flex-direction: column; gap: 0; }
+.plist.grid .th { width: 100%; aspect-ratio: 1 / 1; }
+.plist.grid .tx { padding: 6px 8px 8px; }
+.plist.grid .nm { font-size: 15px; }
+.plist.grid .mt { font-size: 12.5px; }
+.plist.grid .more { position: absolute; right: 0; top: 0; width: 44px; height: 40px; text-shadow: 0 1px 3px #000; }
+.empty-list { padding: 40px 24px; text-align: center; color: var(--muted); }
+.storage { color: #6d7480; font-size: 12px; text-align: center; margin: 14px 16px 0; }
+
+/* action sheet + small dialogs + global busy */
+.actsheet { position: fixed; z-index: 31; left: 0; right: 0; bottom: 0; max-width: 560px; margin: 0 auto; background: #24272c; padding: 6px 0 calc(8px + var(--safe-b)); border-radius: 12px 12px 0 0; }
+.actsheet .act-title { margin: 6px 16px 6px; color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.actsheet button { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 14px 18px; font-size: 16px; }
+.actsheet button:active { background: #33373e; }
+.actsheet .danger { color: var(--danger); }
+.actsheet .cancel { color: var(--muted); }
+#actScrim, #smallScrim { z-index: 30; }
+.dialog.small { z-index: 32; width: min(340px, calc(100vw - 32px)); }
+.dlg-pad { padding: 18px 16px 14px; display: grid; gap: 12px; }
+.dlg-pad b { font-weight: 600; font-size: 16px; }
+.dlg-pad p { margin: 0; color: var(--muted); font-size: 13.5px; }
+.dlg-pad input { width: 100%; background: #15181d; border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; font-size: 16px; }
+.dlg-f .danger { background: #c9362f; }
+.gbusy { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.6); display: grid; place-items: center; }
+.gbusy div { display: flex; align-items: center; gap: 12px; background: #24272c; padding: 14px 18px; border-radius: 10px; max-width: calc(100vw - 48px); }
+.gbusy i { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,.25); border-top-color: #fff; animation: spin .8s linear infinite; flex: none; }

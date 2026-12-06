@@ -22,7 +22,7 @@ class Cursor {
       const gray = grayOf(img, this.gw, this.gh);
       if (this.dedupe && prevGray && idx < N - 1 && meanDiff(gray, prevGray) < DUP_THR) continue;
       this.R.upload(slot, img, idx);
-      return { idx, time: idx / this.src.fps, slot, gray };
+      return { idx, time: this.src.time(idx), slot, gray };
     }
     this.end = true;
     return null;
@@ -46,13 +46,13 @@ export class Engine {
   constructor(src) { this.src = src; this.flowCache = new Map(); }
 
   outCount(outFps, speed, t0 = 0, t1 = null) {
-    const end = t1 == null ? (this.src.count - 1) / this.src.fps : t1;
+    const end = t1 == null ? this.src.endTime : t1;
     return Math.max(1, Math.floor((end - t0) / speed * outFps + 1e-6) + 1);
   }
 
   /**
    * Render frames into renderer R.
-   * opts: { outFps, speed, t0 (source s), count, interp:{on,usage,blending,hd,dedupe,sens}, fitMode, viz, onFrame(k, T) }
+   * opts: { outFps, speed, t0 (source s), count, k0 (resume index), interp:{on,usage,blending,hd,dedupe,sens}, fitMode, viz, onFrame(k, T) }
    */
   async run(R, o) {
     const src = this.src, ip = o.interp;
@@ -60,7 +60,8 @@ export class Engine {
     const [gw, gh] = workDims(src.w, src.h, q.work);
     R.fit(src.w, src.h, o.fitMode);
     R.slot = [null, null]; R.flowKey = null;
-    const startIdx = Math.floor(o.t0 * src.fps + 1e-6);
+    const k0 = o.k0 || 0;
+    const startIdx = src.indexAt(o.t0 + k0 * o.speed / o.outFps);
     const cur = new Cursor(src, R, gw, gh, ip.on && ip.dedupe, startIdx);
     await cur.init();
     const flowKeyBase = `${gw}x${gh}:${q.lambda.toFixed(3)}:${ip.hd}`;
@@ -76,7 +77,7 @@ export class Engine {
     };
     const hard = ip.blending === 'nearest';
 
-    for (let k = 0; k < o.count; k++) {
+    for (let k = k0; k < o.count; k++) {
       if (o.cancelled && o.cancelled()) return false;
       const T = o.t0 + k * o.speed / o.outFps;
       await cur.advance(T);

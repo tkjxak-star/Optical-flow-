@@ -25,7 +25,7 @@ function sampleTables(chunks, delta, off) {
     box('stts', u32(0), u32(runs.length), be32(runs.flat())),
     ...(keys.length && keys.length < n ? [box('stss', u32(0), u32(keys.length), be32(keys))] : []),
     box('stsc', u32(0), u32(1), u32(1), u32(n), u32(1)),
-    box('stsz', u32(0), u32(0), u32(n), be32(chunks.map((c) => c.d.length))),
+    box('stsz', u32(0), u32(0), u32(n), be32(chunks.map((c) => c.size != null ? c.size : c.d.length))),
     box('stco', u32(0), u32(1), u32(off))
   ];
 }
@@ -48,17 +48,20 @@ function audioEntry(a) {
 }
 
 /**
- * video: {chunks:[{d,key}], desc, w, h, fps}
- * audio: null | {codec:'aac'|'opus', chunks:[{d,dur}], asc, sampleRate, channels, bitrate, preSkip}
+ * video: {chunks:[{size,key}], parts:[Blob|Uint8Array...] (sample data in order), desc, w, h, fps}
+ *        (or chunks:[{d,key}] without parts)
+ * audio: null | {codec:'aac'|'opus', chunks:[{size|d, dur}], parts?, asc, sampleRate, timescale?, channels, bitrate, preSkip}
  */
 export function makeMp4(video, audio) {
   const VTS = 90000, vDelta = Math.round(VTS / video.fps), vn = video.chunks.length;
   const vDurMs = Math.round(vn / video.fps * 1000);
+  const aTs = audio ? (audio.timescale || audio.sampleRate) : 1;
   const aSamples = audio ? audio.chunks.reduce((a, c) => a + (c.dur || 1024), 0) : 0;
-  const aDurMs = audio ? Math.round(aSamples / audio.sampleRate * 1000) : 0;
+  const aDurMs = audio ? Math.round(aSamples / aTs * 1000) : 0;
   const durMs = Math.max(vDurMs, aDurMs);
-  let vBytes = 0; for (const c of video.chunks) vBytes += c.d.length;
-  let aBytes = 0; if (audio) for (const c of audio.chunks) aBytes += c.d.length;
+  const sz = (c) => (c.size != null ? c.size : c.d.length);
+  let vBytes = 0; for (const c of video.chunks) vBytes += sz(c);
+  let aBytes = 0; if (audio) for (const c of audio.chunks) aBytes += sz(c);
 
   const moov = (vOff, aOff) => box('moov',
     box('mvhd', u32(0), u32(0), u32(0), u32(1000), u32(durMs), u32(0x00010000), u16(0x0100), u16(0), u32(0), u32(0), MATRIX, zero(24), u32(audio ? 3 : 2)),
@@ -78,7 +81,7 @@ export function makeMp4(video, audio) {
     ...(audio ? [box('trak',
       box('tkhd', u32(3), u32(0), u32(0), u32(2), u32(0), u32(aDurMs), u32(0), u32(0), u16(0), u16(1), u16(0x0100), u16(0), MATRIX, u32(0), u32(0)),
       box('mdia',
-        box('mdhd', u32(0), u32(0), u32(0), u32(audio.sampleRate), u32(aSamples), u16(0x55c4), u16(0)),
+        box('mdhd', u32(0), u32(0), u32(0), u32(aTs), u32(aSamples), u16(0x55c4), u16(0)),
         box('hdlr', u32(0), u32(0), str('soun'), zero(12), str('SoundHandler'), zero(1)),
         box('minf',
           box('smhd', u32(0), u16(0), u16(0)),
@@ -92,8 +95,8 @@ export function makeMp4(video, audio) {
   const m0 = moov(0, 0);
   const vOff = ftyp.length + m0.length + 8;
   const mv = moov(vOff, vOff + vBytes);
-  const parts = [ftyp, mv, u32(vBytes + aBytes + 8), str('mdat'), ...video.chunks.map((c) => c.d)];
-  if (audio) parts.push(...audio.chunks.map((c) => c.d));
+  const parts = [ftyp, mv, u32(vBytes + aBytes + 8), str('mdat'), ...(video.parts || video.chunks.map((c) => c.d))];
+  if (audio) parts.push(...(audio.parts || audio.chunks.map((c) => c.d)));
   return new Blob(parts, { type: 'video/mp4' });
 }
 

@@ -14,6 +14,7 @@ Root (Project Settings) ── Video (layer) ── ☰ → Time Interpolation �
 
 | Bagian | Isi |
 |---|---|
+| **Halaman awal** | Daftar proyek (thumbnail, nama, tanggal, ukuran), **Baru** / **Import**, urut waktu ↑↓, tampilan daftar/grid, **Kelola** (hapus banyak), menu ••• (Buka, Ganti nama, Duplikat, Hapus), tab **Hasil Ekspor**. Proyek tersimpan otomatis di HP |
 | **Node Root → Project Settings** | Ratio, Resolution, **FPS** (24–240), Preview Resolution, Isi bingkai, Export |
 | **Node Video → ☰ → Time Interpolation** | Dialog **Optical Flow X** |
 | Usage | **Frame Mix** (sisip frame baru) / **Motion Blur** (blur gerak dari beberapa sub-frame) |
@@ -24,7 +25,8 @@ Root (Project Settings) ── Video (layer) ── ☰ → Time Interpolation �
 | Kecepatan | 1×, 0,75×, 0,5×, 0,25×, 0,125× (slow motion) |
 | Pratinjau | ▶ merender 2 detik hasil di resolusi pratinjau lalu memutarnya berulang. 👁 membandingkan dengan video asli |
 | Export | MP4 H.264 + audio (AAC, atau Opus jika HP tidak punya encoder AAC), kualitas Low/Medium/High, bitrate audio 128–320 kbps |
-| Simpan | Ke `Documents/InterpolatorFPS/`, atau **Bagikan…** ke Galeri, Drive, WhatsApp, dll. |
+| Ekspor di latar belakang | Boleh pindah ke aplikasi lain: progres tampil di **status bar** (foreground service + wake lock), aplikasi tidak ditutup sistem |
+| Simpan | Otomatis ke `Movies/InterpolatorFPS/` (atau `Documents/InterpolatorFPS/`), atau **Bagikan…** ke Galeri, Drive, WhatsApp, dll. |
 
 ## Cara kerja
 
@@ -72,12 +74,16 @@ npm run serve   # buka http://localhost:8080 (Chrome/Edge)
 www/
   index.html        tampilan: viewer, toolbar, node strip, panel, timeline, dialog, export
   css/app.css
-  js/app.js         UI, pratinjau, export, simpan/bagikan
+  js/app.js         halaman awal, editor, pratinjau, export, simpan/bagikan
+  js/db.js          penyimpanan proyek & video (IndexedDB)
+  js/native.js      jembatan ke Android: notifikasi progres, simpan file, bagikan
+  js/demux.js       pembaca struktur MP4 (sampel video/audio, rotasi, timestamp)
   js/engine.js      timeline output, pemilihan pasangan frame, Remove Duplicate, Frame Mix / Motion Blur
   js/flow.js        optical flow (block matching hierarkis) + Web Worker
   js/gl.js          renderer WebGL2 (warp, occlusion, Nearest, akumulasi blur, fit)
-  js/source.js      pembaca video, deteksi FPS, seek per frame, decode audio
+  js/source.js      decoder WebCodecs (frame tepat, VFR, tetap jalan di latar belakang) + cadangan elemen video
   js/mux.js         muxer MP4 (H.264 + AAC/Opus) dan WebM
+native/android/    MainActivity, ExportService (foreground service), plugin BackgroundTask, patch.py
 capacitor.config.json
 .github/workflows/android.yml
 ```
@@ -87,4 +93,7 @@ capacitor.config.json
 - Gerakan sangat cepat atau objek yang saling menutupi bisa menyisakan sedikit artefak di tepi objek.
   Metode ini block matching klasik, bukan model AI seperti RIFE.
 - Audio hanya disertakan pada kecepatan 1×.
-- Video panjang beresolusi tinggi butuh waktu. Biarkan aplikasi tetap terbuka selama ekspor.
+- Video panjang beresolusi tinggi butuh waktu. Ekspor tetap berjalan saat aplikasi di latar belakang,
+  tetapi beberapa merek HP (Xiaomi, Oppo, Vivo) punya penghemat baterai agresif: setel aplikasi ke
+  "Tanpa batasan" di pengaturan baterai bila ekspor terhenti.
+- Video proyek disalin ke penyimpanan aplikasi, jadi butuh ruang kosong seukuran video.
